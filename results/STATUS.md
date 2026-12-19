@@ -38,3 +38,10 @@
    git diff --stat
    .\.venv\Scripts\python.exe -m pytest -v
    ```
+
+## 2026-12-19 22:42 IST ? Research Completion (CatBoost M1, Logit Hybrid Blend, Bootstrap CIs)
+- **Test suite:** `pytest -v` passed **12/12** (`test_leakage`, `test_repro`, `test_rules`, `test_sandbox_parity`, `test_score_blend`, `test_temporal_gnn`).
+- **3-seed CatBoost M1 (raw low-cardinality categoricals + sqrt class weights):** Completed via `scripts/finalize_research_eval.py` across seeds `42`, `123`, `2024` with identical column ordering. Saved `results/catboost_m1_metrics_by_seed.csv` and `results/catboost_m1_summary.json` (`PR-AUC 0.3846 ? 0.0068`, `ROC-AUC 0.9656 ? 0.0030`, `F1 0.4123 ? 0.0050`, `Recall@1% 65.38% ? 0.55%`).
+- **3-seed full-training XGBoost M1 & 3-way hybrid blend comparison:** Compared linear probability, logit (log-odds), and rank-average blending with validation-only weight and threshold selection (`results/hybrid_blend_comparison.json`). **Logit blending** won on validation (`0.4183` vs. `0.4048` linear, `0.4012` rank) and produced per-seed test `PR-AUC 0.4171 ? 0.0209`, `ROC-AUC 0.9730 ? 0.0035`, `F1 0.4557 ? 0.0273`, `Recall@1% 62.99% ? 1.26%`.
+- **Stratified paired bootstrap 95% CIs (`B=1000`):** Completed via vectorized `scripts/fast_bootstrap_ci.py` and saved `results/bootstrap_ci_research.json`. On 3-seed averaged scores, logit blend reached `PR-AUC 0.4283 [0.3967, 0.4624]` and `F1 0.4844 [0.4553, 0.5158]`, with strictly positive paired PR-AUC deltas over both CatBoost (`+0.0358 [+0.0202, +0.0513]`) and XGBoost (`+0.1506 [+0.1282, +0.1744]`).
+- **Docs updated:** `README.md`, `results/STATUS.md`, and `results/slides_pack.md` updated with finalized multi-seed numbers, bootstrap CIs, and published-benchmark context.

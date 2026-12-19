@@ -4,17 +4,36 @@ This draft reflects the currently checked-in results and the current dashboard b
 
 ## Current Results (Synthetic HI-Small Data)
 
-Evaluation window: Sep 3–10, 2022. Chronological 60/20/20 split. Test split: 641,622 transactions, 826 positive labels (0.1287%). Metrics below are the recorded three-seed means; the table does not include confidence intervals.
+Evaluation window: Sep 3–10, 2022. Chronological 60/20/20 split. Test split: 641,622 transactions, 826 positive labels (0.1287%, random PR-AUC baseline ≈ 0.0013). Metrics below are 3-seed means ± SD (ddof=1 across seeds `42`, `123`, `2024`).
 
-| Model | Feature groups | Test PR-AUC | Test ROC-AUC | Precision | Recall | Recall@1% |
-|---|---|---:|---:|---:|---:|---:|
-| M0 | G1 | 0.0491 | 0.9250 | 9.54% | 22.76% | 40.40% |
-| M1 | G1–G5 | 0.2593 | 0.9679 | 27.10% | 32.73% | 58.64% |
-| M2 | G1–G6 | 0.2596 | 0.9634 | 27.99% | 31.28% | 59.40% |
-| M3 Temporal GNN (G1 + G2) | Temporal account graph + past-only history | 0.1344 ± 0.0294 | 0.9570 ± 0.0043 | 23.98% | 17.72% | 40.40% |
-| M3 Temporal GNN + G3/G4/G5 | Temporal graph + rules, cycles, and past-only communities | 0.2255 ± 0.0360 | 0.9680 ± 0.0041 | 31.75% | 26.92% | 55.61% |
+| Model | Feature groups / method | Test PR-AUC | Test ROC-AUC | F1 | Precision | Recall | Recall@1% |
+|---|---|---:|---:|---:|---:|---:|---:|
+| M0 (downsampled) | G1 (tx-only XGBoost) | 0.0491 ± 0.0049 | 0.9250 ± 0.0017 | 0.1339 | 9.54% | 22.76% | 40.40% |
+| M1 (downsampled) | G1–G5 (XGBoost) | 0.2593 ± 0.0177 | 0.9679 ± 0.0031 | 0.2964 | 27.10% | 32.73% | 58.64% |
+| M2 (downsampled) | G1–G6 (XGBoost) | 0.2596 ± 0.0195 | 0.9634 ± 0.0077 | 0.2930 | 27.99% | 31.28% | 59.40% |
+| XGBoost M1 (full train) | G1–G5, all 1.92M train rows | 0.2626 ± 0.0225 | 0.9587 ± 0.0106 | 0.3052 | 33.41% | 28.61% | 55.37% |
+| M3 Temporal GNN (G1 + G2) | Temporal graph + past-only history | 0.1344 ± 0.0294 | 0.9570 ± 0.0043 | — | 23.98% | 17.72% | 40.40% |
+| M3 Temporal GNN (G2–G5) | Temporal graph + rules, cycles, communities | 0.2255 ± 0.0441 | 0.9680 ± 0.0050 | 0.2912 | 31.75% | 26.92% | 55.61% |
+| **CatBoost M1 (full train)** | G1–G5 + raw cats + sqrt weight | **0.3846 ± 0.0068** | 0.9656 ± 0.0030 | **0.4123** | 42.40% | 40.19% | **65.38%** |
+| **3-way Linear Blend** | XGB + Cat + GNN (val-selected) | 0.3975 ± 0.0285 | 0.9715 ± 0.0033 | 0.4412 | **52.91%** | 37.97% | 61.46% |
+| **3-way Logit Blend (best)** | XGB + Cat + GNN (log-odds, val-selected) | **0.4171 ± 0.0209** | **0.9730 ± 0.0035** | **0.4557** | 51.25% | **41.28%** | 62.99% |
 
-The M0→M1 comparison shows about a 5.3× PR-AUC increase on this synthetic test split. M2's PR-AUC is effectively unchanged from M1; do not claim a meaningful gain from G6 risk propagation.
+### Stratified Paired Bootstrap 95% CIs (`B=1000`, 3-seed averaged scores)
+
+| Model / Delta | Test PR-AUC [95% CI] | F1 [95% CI] | Recall@1% |
+|---|---|---|---:|
+| XGBoost M1 (full train) | 0.2777 `[0.2463, 0.3095]` | 0.3209 `[0.2898, 0.3535]` | 55.75% |
+| Temporal GNN (G2–G5) | 0.2510 `[0.2215, 0.2822]` | 0.3190 `[0.2868, 0.3533]` | 56.23% |
+| CatBoost M1 (raw cats) | 0.3926 `[0.3611, 0.4285]` | 0.4222 `[0.3941, 0.4524]` | **65.80%** |
+| **3-way Logit Blend** | **0.4283 `[0.3967, 0.4624]`** | **0.4844 `[0.4553, 0.5158]`** | 63.04% |
+| Δ CatBoost − XGBoost | **+0.1148 `[+0.0937, +0.1379]`** | — | — |
+| Δ CatBoost − Temporal GNN | **+0.1415 `[+0.1102, +0.1723]`** | — | — |
+| Δ Logit Blend − CatBoost | **+0.0358 `[+0.0202, +0.0513]`** | — | — |
+| Δ Logit Blend − XGBoost | **+0.1506 `[+0.1282, +0.1744]`** | — | — |
+
+The M0→M1 comparison shows about a 5.3× PR-AUC increase on this synthetic test split. M2's PR-AUC is effectively unchanged from M1; do not claim a meaningful gain from G6 risk propagation. Native-category CatBoost + sqrt class weights drove the largest single-model jump (`+0.1148` PR-AUC over full-train XGBoost), and **logit (log-odds) blending** properly normalized model probability scales to beat CatBoost alone by `+0.0358` PR-AUC (95% CI strictly positive, ~333× the `0.001287` random baseline).
+
+**Published literature context (for Q&A / next steps):** Graph Feature Preprocessor + boosted trees (arXiv:2402.08593) reports up to +8% minority F1 over GNN baselines via fast subgraph motif counts. Specialized IBM Multi-GNN architectures (Egressy, Altman et al., AAAI) report ~0.64–0.68 minority F1 on the full 5.08M-row HI-Small graph using multigraph port numbering, ego IDs, reverse message passing, and edge updates — a clear future upgrade path beyond our Sep 3–10 prototype.
 
 M3 represents accounts as nodes and transfers as directed time-stamped edges, scores events from prior-hour account memory, and updates memory only after scoring each hour. Adding G3/G4/G5 to its edge inputs raised validation PR-AUC from the G2 baseline's ~0.208 to 0.258 ± 0.035; the selected model's held-out test PR-AUC was 0.2255 ± 0.0360 across three seeds. It improves on the earlier G2-only M3, but remains below M1/M2. These are seed-to-seed standard deviations, not confidence intervals, and the evaluation remains synthetic.
 

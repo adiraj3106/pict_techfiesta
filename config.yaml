@@ -69,6 +69,12 @@ models:
       learning_rate: 0.04
       subsample: 0.9
       colsample_bytree: 0.9
+  catboost:
+    iterations: 800
+    depth: 8
+    learning_rate: 0.04
+    early_stopping_rounds: 60
+    thread_count: 4
   multi_gnn:
     enabled: false
     repo_url: https://github.com/IBM/Multi-GNN.git

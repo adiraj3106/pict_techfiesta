@@ -80,11 +80,20 @@ def main():
                 X_train_all,y_train_full,X_val,y_val,cfg_xgb=xcfg,seed=seeds[0],
                 full_train_class_counts=(npos,nneg))
             full_seconds=time.perf_counter()-t0
+            full_val_prob=full_model.predict_proba(X_val)[:,1]
+            full_test_prob=full_model.predict_proba(X_test)[:,1]
+            pred_dir=Path("work/model_predictions"); pred_dir.mkdir(parents=True,exist_ok=True)
+            full_predictions=pd.concat([
+                pd.DataFrame({"tx_id":data.loc[val_mask,"tx_id"].to_numpy(),"split":"val","score":full_val_prob}),
+                pd.DataFrame({"tx_id":data.loc[test_mask,"tx_id"].to_numpy(),"split":"test","score":full_test_prob}),
+            ],ignore_index=True)
+            full_predictions.to_csv(pred_dir/f"xgboost_m1_full_seed_{seeds[0]}.csv",index=False)
             val_full_m1={"model":"M1_full_training","seed":seeds[0],
                          "val_pr_auc":float(full_params["val_pr_auc"]),
                          "train_rows":len(y_train_full),"seconds":full_seconds,
-                         "best_params":full_params}
-            del full_model,full_params; gc.collect()
+                         "best_params":full_params,
+                         "prediction_file":str(pred_dir/f"xgboost_m1_full_seed_{seeds[0]}.csv")}
+            del full_model,full_params,full_val_prob,full_test_prob,full_predictions; gc.collect()
         del X_train_all,X_val,X_test; gc.collect()
 
     # Weekday remains a separate M1 sensitivity run; it uses validation only and does not enter metrics.csv.

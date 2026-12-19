@@ -89,6 +89,44 @@ The project also has a separate cached workflow. Rule evaluation, G1–G6 featur
 
 `prepare_feature_cache.py` writes to `cache/pict_aml_hi_small_sep03_sep10_features.parquet` and updates `results/feature_cache_path.txt`. The recorded Sep 3–10 results in `results/` were produced from the cached Parquet referenced in `results/feature_cache_path.txt` (`3,207,867` rows, `31` rolling 6h community snapshots, `g5_prefix_check_passed=true`). `train_cached_models.py` and `run_phase1_ablations.py` read that path from `results/feature_cache_path.txt`.
 
+### Optional CatBoost M1 challenger
+
+The feature-cache build also preserves the raw low-cardinality payment-format and currency values for CatBoost. XGBoost continues to use the stable integer hashes in G1; CatBoost drops those three hashes and consumes the raw category columns alongside G1–G5. The challenger uses every training row, square-root class weighting, and a threshold selected on validation. It deliberately excludes G6 and account/community IDs.
+
+Run `prepare_feature_cache.py` again after updating it so the Parquet and metadata include `categorical_columns`, then run:
+
+```powershell
+.\.venv\Scripts\python.exe .\train_catboost_cached.py
+```
+
+The challenger writes `results/catboost_m1_metrics_by_seed.csv` and `results/catboost_m1_summary.json`; it does not replace M0/M1/M2. Across three seeds (`42`, `123`, `2024`) with identical column ordering (`G1?G5` minus hashed codes plus the 3 raw categorical columns) and square-root class weighting, native-category CatBoost M1 achieved:
+
+- **Test PR-AUC:** `0.3846 ? 0.0068` (3-seed averaged score: `0.3926`, 95% CI `[0.3611, 0.4285]`)
+- **Test ROC-AUC:** `0.9656 ? 0.0030`
+- **Test F1:** `0.4123 ? 0.0050` (3-seed averaged score: `0.4222`, 95% CI `[0.3941, 0.4524]`)
+- **Recall@Top 1%:** `65.38% ? 0.55%` (highest standalone Recall@1%)
+
+The held-out evaluation uses synthetic HI-Small data.
+
+`src.models.select_weighted_score_blend` provides a validation-only weight search for combining aligned model scores. It selects weights by validation PR-AUC and a decision threshold by validation F1; the locked weights are then applied to test predictions. The completed 3-seed research script (`scripts/finalize_research_eval.py`) compares **linear probability**, **logit (log-odds)**, and **rank-average** 3-way blends (XGBoost full-train + CatBoost M1 + temporal GNN G2?G5), followed by stratified paired bootstrap 95% CIs (`scripts/fast_bootstrap_ci.py`, `B=1000`):
+
+- **Best blend mode (selected strictly by mean validation PR-AUC):** **logit (log-odds)** (`0.4183` val PR-AUC vs. `0.4048` linear and `0.4012` rank).
+- **3-way logit blend (per-seed mean ? SD):** test PR-AUC **`0.4171 ? 0.0209`**, ROC-AUC **`0.9730 ? 0.0035`**, F1 **`0.4557 ? 0.0273`**, Recall@Top 1% `62.99% ? 1.26%`.
+- **3-way averaged-score bootstrap (`B=1000`):** logit blend PR-AUC **`0.4283`** `[0.3967, 0.4624]`, F1 **`0.4844`** `[0.4553, 0.5158]`, Recall@Top 1% `63.04%`.
+- **Paired PR-AUC deltas (95% CI, all strictly positive):**
+  - CatBoost ? XGBoost: `+0.1148` `[+0.0937, +0.1379]`
+  - CatBoost ? Temporal GNN: `+0.1415` `[+0.1102, +0.1723]`
+  - Logit Blend ? CatBoost: `+0.0358` `[+0.0202, +0.0513]`
+  - Logit Blend ? XGBoost: `+0.1506` `[+0.1282, +0.1744]`
+
+Full outputs are saved in `results/catboost_m1_metrics_by_seed.csv`, `results/catboost_m1_summary.json`, `results/hybrid_blend_comparison.json`, and `results/bootstrap_ci_research.json`. The single-seed script remains available for quick checks:
+
+```powershell
+.\.venv\Scripts\python.exe .\evaluate_cached_hybrid.py --seed 42
+```
+
+All blend weights and decision thresholds are selected on validation labels only; test labels are read only after those choices are locked.
+
 Run the synthetic-data unit, leakage, and reproducibility tests:
 
 ```powershell

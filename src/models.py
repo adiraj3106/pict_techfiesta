@@ -35,6 +35,71 @@ def pick_best_f1_threshold(y_true: np.ndarray, y_prob: np.ndarray) -> Tuple[floa
     return float(thresholds[best_idx]), float(f1s[best_idx])
 
 
+def apply_weighted_score_blend(
+    scores: Dict[str, np.ndarray], weights: Dict[str, float]
+) -> np.ndarray:
+    """Combine aligned model scores with an explicit, non-negative weight map."""
+    if not weights or set(weights) - set(scores):
+        raise ValueError("Every blend weight must name a supplied model score array.")
+    if any(not np.isfinite(weight) or weight < 0 for weight in weights.values()):
+        raise ValueError("Blend weights must be finite and non-negative.")
+    total = float(sum(weights.values()))
+    if total <= 0:
+        raise ValueError("At least one blend weight must be positive.")
+    arrays = {name: np.asarray(scores[name], dtype=np.float64) for name in weights}
+    lengths = {len(array) for array in arrays.values()}
+    if len(lengths) != 1 or any(not np.isfinite(array).all() for array in arrays.values()):
+        raise ValueError("Model scores must be finite arrays with matching lengths.")
+    return sum((weight / total) * arrays[name] for name, weight in weights.items())
+
+
+def select_weighted_score_blend(
+    y_val: np.ndarray,
+    validation_scores: Dict[str, np.ndarray],
+    step: float = 0.1,
+) -> Tuple[Dict[str, float], np.ndarray, float, Dict[str, float]]:
+    """Choose a score blend from validation PR-AUC only; return weights and threshold."""
+    names = list(validation_scores)
+    if not names:
+        raise ValueError("At least one validation score array is required.")
+    y = np.asarray(y_val, dtype=np.int8)
+    if y.size == 0 or not np.any(y == 1):
+        raise ValueError("Validation labels must contain at least one positive.")
+    if not np.isfinite(step) or not (0 < step <= 1):
+        raise ValueError("step must be in the interval (0, 1].")
+    units = int(round(1.0 / step))
+    if not np.isclose(units * step, 1.0):
+        raise ValueError("step must divide 1 evenly, such as 0.1 or 0.05.")
+
+    best_weights: Dict[str, float] | None = None
+    best_scores: np.ndarray | None = None
+    best_ap = -1.0
+    best_active_count = len(names) + 1
+
+    def compositions(total: int, count: int, prefix: tuple[int, ...] = ()):
+        if count == 1:
+            yield prefix + (total,)
+            return
+        for value in range(total + 1):
+            yield from compositions(total - value, count - 1, prefix + (value,))
+
+    for values in compositions(units, len(names)):
+        weights = {name: value / units for name, value in zip(names, values)}
+        prediction = apply_weighted_score_blend(validation_scores, weights)
+        ap = float(average_precision_score(y, prediction))
+        active_count = sum(value > 0 for value in weights.values())
+        if ap > best_ap + 1e-12 or (
+            np.isclose(ap, best_ap, rtol=0.0, atol=1e-12)
+            and active_count < best_active_count
+        ):
+            best_ap, best_weights, best_scores = ap, weights, prediction
+            best_active_count = active_count
+
+    assert best_weights is not None and best_scores is not None
+    threshold, val_f1 = pick_best_f1_threshold(y, best_scores)
+    return best_weights, best_scores, threshold, {"val_pr_auc": best_ap, "val_f1": val_f1}
+
+
 def train_and_tune_xgboost(
     X_train: pd.DataFrame,
     y_train: np.ndarray,
@@ -235,27 +300,24 @@ def combine_predictions(
         thresh, val_f1 = pick_best_f1_threshold(y_val, gnn_val)
         return gnn_val, gnn_test, thresh, "gnn", {"xgb_weight": 0.0, "val_f1": val_f1}
 
-    # Blend: grid search weight on validation PR-AUC / F1
-    best_w = 1.0
-    best_score = -1.0
-    for w in np.linspace(0.0, 1.0, 11):
-        blend_v = w * xgb_val_prob + (1.0 - w) * gnn_val
-        score = (
-            float(average_precision_score(y_val, blend_v))
-            if y_val.sum() > 0
-            else 0.0
-        )
-        if score > best_score:
-            best_score = score
-            best_w = float(w)
-
-    val_prob = best_w * xgb_val_prob + (1.0 - best_w) * gnn_val
-    test_prob = best_w * xgb_test_prob + (1.0 - best_w) * gnn_test
-    thresh, val_f1 = pick_best_f1_threshold(y_val, val_prob)
+    # Blend: choose the weight on validation PR-AUC only, then apply that locked
+    # weight to test scores. Keep the legacy 0.1 grid for this two-model path.
+    weights, val_prob, thresh, blend_metrics = select_weighted_score_blend(
+        y_val,
+        {"xgboost": xgb_val_prob, "gnn": gnn_val},
+        step=0.1,
+    )
+    test_prob = apply_weighted_score_blend(
+        {"xgboost": xgb_test_prob, "gnn": gnn_test}, weights
+    )
     return (
         val_prob,
         test_prob,
         thresh,
         "blend",
-        {"xgb_weight": best_w, "val_pr_auc": best_score, "val_f1": val_f1},
+        {
+            "xgb_weight": weights["xgboost"],
+            "gnn_weight": weights["gnn"],
+            **blend_metrics,
+        },
     )

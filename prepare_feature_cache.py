@@ -82,7 +82,18 @@ def main():
     (X,groups),s=stage("assemble_feature_groups",lambda:assemble_feature_groups(
         g1,g2,rules,comm,g6,include_g5=bool(cfg.get("features",{}).get("include_g5_communities",True)))); stages.append(s)
     # Keep weekday solely as a separately labeled sensitivity column, outside G1 and all main models.
-    cache=X.join(weekday.astype(np.int8)).join(df[["tx_id","label","split"]].reset_index(drop=True))
+    # Preserve low-cardinality raw categories for CatBoost. The XGBoost feature
+    # groups keep their deterministic numeric hashes; these extra columns are
+    # consumed only by the separate CatBoost challenger.
+    categorical_columns = ["cat_payment_format", "cat_payment_currency", "cat_receiving_currency"]
+    raw_categories = pd.DataFrame(
+        {
+            "cat_payment_format": df["payment_format"].astype(str).to_numpy(),
+            "cat_payment_currency": df["payment_currency"].astype(str).to_numpy(),
+            "cat_receiving_currency": df["receiving_currency"].astype(str).to_numpy(),
+        }
+    )
+    cache=(X.join(weekday.astype(np.int8)).join(raw_categories).join(df[["tx_id","label","split"]].reset_index(drop=True)))
     cache_path=Path('cache') / 'pict_aml_hi_small_sep03_sep10_features.parquet'
     cache_path.parent.mkdir(exist_ok=True)
     _,s=stage("write_parquet_cache",lambda:cache.to_parquet(cache_path,index=False,compression="zstd")); stages.append(s)
@@ -92,7 +103,8 @@ def main():
         part=df[df.split==name]; lo=int(part.ts_sec.min()); hi=int(part.ts_sec.max())
         snap_by_split[name]=sum(lo < int(rec["boundary_ts_sec"]) <= hi for rec in snapshots)
     cache_metadata={"cache_path":str(cache_path),"feature_groups":groups,"feature_columns":list(X.columns),
-                    "sensitivity_column":"sensitivity_g1_day_of_week","rows":n,
+                    "sensitivity_column":"sensitivity_g1_day_of_week",
+                    "categorical_columns":categorical_columns,"rows":n,
                     "split_stats":split_stats,"snapshot_count":len(snapshots),
                     "snapshots_by_split":snap_by_split,"g5_prefix_check_passed":g5_ok,
                     "rules":r_cfg,"stage_metrics":stages,"total_seconds":total}

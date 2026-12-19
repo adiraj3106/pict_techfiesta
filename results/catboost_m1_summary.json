@@ -1,0 +1,103 @@
+{
+  "protocol": "Full chronological train (1,924,876 rows); G1-G5 features minus 3 hashed category codes plus 3 raw low-cardinality categorical columns; sqrt class weights; threshold chosen on validation by F1; test evaluated once per seed after locking threshold.",
+  "n_seeds": 3,
+  "seeds": [
+    42,
+    123,
+    2024
+  ],
+  "positive_weight": 28.718854952324087,
+  "feature_count": 61,
+  "categorical_columns": [
+    "cat_payment_format",
+    "cat_payment_currency",
+    "cat_receiving_currency"
+  ],
+  "mean_std_ddof1": {
+    "pr_auc": {
+      "mean": 0.384575614988669,
+      "std": 0.006766088092560483
+    },
+    "roc_auc": {
+      "mean": 0.9656339822044678,
+      "std": 0.003036694155653036
+    },
+    "f1": {
+      "mean": 0.412285336279309,
+      "std": 0.004990707869691823
+    },
+    "precision": {
+      "mean": 0.42399636503224764,
+      "std": 0.02177858063019932
+    },
+    "recall": {
+      "mean": 0.4019370460048426,
+      "std": 0.009609266262946472
+    },
+    "recall_at_0_1pct": {
+      "mean": 0.3793381759483454,
+      "std": 0.008060929925519848
+    },
+    "recall_at_1_0pct": {
+      "mean": 0.6537530266343826,
+      "std": 0.005547912463626922
+    },
+    "val_pr_auc": {
+      "mean": 0.36960689377071604,
+      "std": 0.008232244508359656
+    }
+  },
+  "by_seed": [
+    {
+      "model": "CatBoost_M1_raw_cats",
+      "seed": 42,
+      "val_pr_auc": 0.36655178594368615,
+      "val_f1": 0.42460317460317465,
+      "threshold": 0.8288993323052829,
+      "best_iteration": 225,
+      "fit_seconds": 556.8,
+      "f1": 0.4178525226390686,
+      "precision": 0.4486111111111111,
+      "recall": 0.3910411622276029,
+      "pr_auc": 0.37828705389198036,
+      "roc_auc": 0.9621636298086701,
+      "predicted_positives": 720.0,
+      "recall_at_0_1pct": 0.37530266343825663,
+      "recall_at_1_0pct": 0.652542372881356
+    },
+    {
+      "model": "CatBoost_M1_raw_cats",
+      "seed": 123,
+      "val_pr_auc": 0.36333896265959453,
+      "val_f1": 0.42424242424242425,
+      "threshold": 0.8237211671327737,
+      "best_iteration": null,
+      "fit_seconds": 0.0,
+      "f1": 0.410790925812385,
+      "precision": 0.4161490683229814,
+      "recall": 0.40556900726392253,
+      "pr_auc": 0.39173492325499976,
+      "roc_auc": 0.9669344147057897,
+      "predicted_positives": 805.0,
+      "recall_at_0_1pct": 0.38861985472154964,
+      "recall_at_1_0pct": 0.6598062953995157
+    },
+    {
+      "model": "CatBoost_M1_raw_cats",
+      "seed": 2024,
+      "val_pr_auc": 0.37892993270886766,
+      "val_f1": 0.43906976744186044,
+      "threshold": 0.8078804970535444,
+      "best_iteration": 478,
+      "fit_seconds": 1062.3,
+      "f1": 0.4082125603864734,
+      "precision": 0.4072289156626506,
+      "recall": 0.4092009685230024,
+      "pr_auc": 0.38370486781902685,
+      "roc_auc": 0.9678039020989435,
+      "predicted_positives": 830.0,
+      "recall_at_0_1pct": 0.37409200968523004,
+      "recall_at_1_0pct": 0.648910411622276
+    }
+  ]
+}
