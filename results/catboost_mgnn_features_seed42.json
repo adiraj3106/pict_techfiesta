@@ -1,0 +1,128 @@
+{
+  "seed": 42,
+  "feature_count": 171,
+  "categorical_columns": [
+    "cat_payment_format",
+    "cat_payment_currency",
+    "cat_receiving_currency",
+    "cat_from_bank",
+    "cat_to_bank"
+  ],
+  "best_iteration": 69,
+  "fit_seconds": 392.5,
+  "val_pr_auc": 0.45024694066768217,
+  "val_f1": 0.4954864593781344,
+  "threshold": 0.8273994692187552,
+  "test_metrics": {
+    "f1": 0.5200271554650373,
+    "precision": 0.5919629057187017,
+    "recall": 0.463680387409201,
+    "pr_auc": 0.4917621320171951,
+    "roc_auc": 0.9414520770753845,
+    "threshold": 0.8273994692187552,
+    "predicted_positives": 647.0,
+    "recall_at_0_1pct": 0.4612590799031477,
+    "recall_at_1_0pct": 0.6961259079903148
+  },
+  "top_20_features": [
+    {
+      "feature": "cat_payment_format",
+      "importance": 26.439832105653643
+    },
+    {
+      "feature": "g2_sender_in_cnt_7d",
+      "importance": 8.667484293221335
+    },
+    {
+      "feature": "g2_sender_past_in_deg",
+      "importance": 4.79750542533169
+    },
+    {
+      "feature": "mgnn_s_logdiff_last_in",
+      "importance": 4.122956380426129
+    },
+    {
+      "feature": "mgnn_s_log_sec_last_in",
+      "importance": 3.5838069234944516
+    },
+    {
+      "feature": "d_sender_amt_to_avg_out_1h",
+      "importance": 2.809893707675735
+    },
+    {
+      "feature": "mgnn_pair_past_cnt",
+      "importance": 2.2519808439313254
+    },
+    {
+      "feature": "d_receiver_amt_to_avg_in_1h",
+      "importance": 2.169398895214844
+    },
+    {
+      "feature": "g2_sender_in_amt_7d",
+      "importance": 2.071346096889442
+    },
+    {
+      "feature": "mgnn_log_amt_recv_usd",
+      "importance": 1.9295135648917694
+    },
+    {
+      "feature": "g2_sender_sec_since_send",
+      "importance": 1.9064513327909263
+    },
+    {
+      "feature": "mgnn_pair_log_sec_last",
+      "importance": 1.8547917746019082
+    },
+    {
+      "feature": "d_fan_product_log",
+      "importance": 1.7735932609067084
+    },
+    {
+      "feature": "mgnn_s_log_amt_ratio_last_in",
+      "importance": 1.7726489176641964
+    },
+    {
+      "feature": "d_sender_avg_in_7d",
+      "importance": 1.7347651680962455
+    },
+    {
+      "feature": "d_sender_uniq_out_ratio",
+      "importance": 1.5092153337667287
+    },
+    {
+      "feature": "mgnn_log_amt_paid_usd",
+      "importance": 1.4981994644447183
+    },
+    {
+      "feature": "g1_amount_received",
+      "importance": 1.4611215666408846
+    },
+    {
+      "feature": "d_sender_out_burst_cnt_1h_24h",
+      "importance": 1.4196370302231265
+    },
+    {
+      "feature": "d_sender_out_amt_share_7d",
+      "importance": 1.216395588914651
+    }
+  ],
+  "logit_blend_with_gnn": {
+    "weights_xgb_cb_gnn": [
+      0.1,
+      0.7,
+      0.2
+    ],
+    "val_pr_auc": 0.46547282541757984,
+    "test_metrics": {
+      "f1": 0.5195876288659794,
+      "precision": 0.6009538950715422,
+      "recall": 0.4576271186440678,
+      "pr_auc": 0.4977253983498289,
+      "roc_auc": 0.9495966328924406,
+      "threshold": 0.909148848072843,
+      "predicted_positives": 629.0,
+      "recall_at_0_1pct": 0.46246973365617433,
+      "recall_at_1_0pct": 0.6888619854721549
+    }
+  }
+}

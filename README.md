@@ -127,6 +127,20 @@ Full outputs are saved in `results/catboost_m1_metrics_by_seed.csv`, `results/ca
 
 All blend weights and decision thresholds are selected on validation labels only; test labels are read only after those choices are locked.
 
+### Breakthrough: CatBoost + Multi-GNN-Inspired Features (GPU, 3 Seeds)
+
+To close the gap with published IBM Multi-GNN benchmarks locally without requiring Colab Pro or Kaggle GPUs, `scripts/run_catboost_mgnn_gpu_1500.py` adds **29 strictly past-only (`ts < t`) Multi-GNN-inspired edge features** (`scripts/train_catboost_multignn_features.py`: train-only USD FX normalization, port index & new-peer flags, repeat `(from, to)` pair history, reciprocal `to → from` return-flow, and exact last-in/last-out pass-through matching) plus native CatBoost `cat_from_bank` / `cat_to_bank` categoricals, trained with unweighted `Logloss` for 1,500 fixed iterations on an RTX 4050 GPU (strict train-only fit, zero validation early-stopping):
+
+- **CatBoost + MultiGNN (per-seed mean ± SD):** Test PR-AUC **`0.5883 ± 0.0040`**, ROC-AUC **`0.9759 ± 0.0002`**, F1 **`0.6434 ± 0.0101`**, Recall@Top 1% **`67.64% ± 0.92%`**.
+- **CatBoost + MultiGNN (3-seed averaged score, `B=1000` bootstrap):** Test PR-AUC **`0.5917` `[0.5594, 0.6247]`**, F1 **`0.6540` `[0.6257, 0.6822]`**, Recall@Top 1% `67.31%`.
+- **3-way Logit Blend (XGB + CB+MultiGNN + TempGNN, 3-seed avg):** Test PR-AUC **`0.5957` `[0.5636, 0.6278]`** (**463×** random baseline `0.001287`), F1 **`0.6526` `[0.6237, 0.6824]`**, Recall@Top 1% **`68.03%`**, ROC-AUC **`0.9776 ± 0.0008`**.
+- **Paired deltas vs. prior best (`results/bootstrap_ci_mgnn1500.json`):**
+  - CB+MultiGNN − Old CatBoost M1: PR-AUC **`+0.1992` `[+0.1728, +0.2251]`**, F1 **`+0.2318` `[+0.2041, +0.2571]`**
+  - CB+MultiGNN − XGBoost Full: PR-AUC **`+0.3140` `[+0.2849, +0.3439]`**, F1 **`+0.3332` `[+0.3013, +0.3640]`**
+  - New Logit Blend − CB+MultiGNN: PR-AUC **`+0.0039` `[+0.0002, +0.0079]`**
+
+Saved in `results/catboost_mgnn_gpu1500_summary.json` and `results/bootstrap_ci_mgnn1500.json`. That F1 (`0.654`) lands inside the reported IBM Multi-GNN AAAI range (`~0.64–0.68` F1 on full 5.08M-row synthetic HI-Small) using strictly past-only features on the Sep 3–10 slice.
+
 Run the synthetic-data unit, leakage, and reproducibility tests:
 
 ```powershell

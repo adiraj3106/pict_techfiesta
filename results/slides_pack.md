@@ -17,6 +17,8 @@ Evaluation window: Sep 3–10, 2022. Chronological 60/20/20 split. Test split: 6
 | **CatBoost M1 (full train)** | G1–G5 + raw cats + sqrt weight | **0.3846 ± 0.0068** | 0.9656 ± 0.0030 | **0.4123** | 42.40% | 40.19% | **65.38%** |
 | **3-way Linear Blend** | XGB + Cat + GNN (val-selected) | 0.3975 ± 0.0285 | 0.9715 ± 0.0033 | 0.4412 | **52.91%** | 37.97% | 61.46% |
 | **3-way Logit Blend (best)** | XGB + Cat + GNN (log-odds, val-selected) | **0.4171 ± 0.0209** | **0.9730 ± 0.0035** | **0.4557** | 51.25% | **41.28%** | 62.99% |
+| **CatBoost + MultiGNN (1500 GPU)** | G1–G5 + D + 29 MultiGNN feats + bank CTR | **0.5883 ± 0.0040** | 0.9759 ± 0.0002 | **0.6434** | **78.55%** | **54.72%** | **67.64%** |
+| **New 3-way Logit Blend (best)** | XGB + CB+MultiGNN + GNN (val-selected) | **0.5919 ± 0.0052** | **0.9776 ± 0.0008** | 0.6411 | 77.65% | **54.72%** | **67.64%** |
 
 ### Stratified Paired Bootstrap 95% CIs (`B=1000`, 3-seed averaged scores)
 

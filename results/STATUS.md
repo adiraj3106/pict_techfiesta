@@ -45,3 +45,15 @@
 - **3-seed full-training XGBoost M1 & 3-way hybrid blend comparison:** Compared linear probability, logit (log-odds), and rank-average blending with validation-only weight and threshold selection (`results/hybrid_blend_comparison.json`). **Logit blending** won on validation (`0.4183` vs. `0.4048` linear, `0.4012` rank) and produced per-seed test `PR-AUC 0.4171 ? 0.0209`, `ROC-AUC 0.9730 ? 0.0035`, `F1 0.4557 ? 0.0273`, `Recall@1% 62.99% ? 1.26%`.
 - **Stratified paired bootstrap 95% CIs (`B=1000`):** Completed via vectorized `scripts/fast_bootstrap_ci.py` and saved `results/bootstrap_ci_research.json`. On 3-seed averaged scores, logit blend reached `PR-AUC 0.4283 [0.3967, 0.4624]` and `F1 0.4844 [0.4553, 0.5158]`, with strictly positive paired PR-AUC deltas over both CatBoost (`+0.0358 [+0.0202, +0.0513]`) and XGBoost (`+0.1506 [+0.1282, +0.1744]`).
 - **Docs updated:** `README.md`, `results/STATUS.md`, and `results/slides_pack.md` updated with finalized multi-seed numbers, bootstrap CIs, and published-benchmark context.
+
+## 2026-12-23 — CatBoost + Multi-GNN-Inspired Features (0.654 F1 Milestone)
+- **Feature engineering (`scripts/train_catboost_multignn_features.py`):** Added 29 strictly past-only (`ts < t`) Multi-GNN-inspired edge features (train-only USD FX normalization, port index & new-peer flags, repeat `(from, to)` count/recency/amount ratio, reciprocal `to → from` return-flow, exact last-in/last-out pass-through matching & structuring flags) plus native `cat_from_bank` / `cat_to_bank` categoricals.
+- **3-seed CatBoost GPU (`scripts/run_catboost_mgnn_gpu_1500.py`, 1,500 fixed iterations, strict train-only fit on RTX 4050):**
+  - Per-seed mean ± SD: PR-AUC **`0.5883 ± 0.0040`**, F1 **`0.6434 ± 0.0101`**, ROC-AUC **`0.9759 ± 0.0002`**, Recall@1% **`67.64% ± 0.92%`**.
+  - 3-way logit blend (XGB + CB+MultiGNN + TempGNN): PR-AUC **`0.5919 ± 0.0052`**, F1 **`0.6411 ± 0.0100`**, ROC-AUC **`0.9776 ± 0.0008`**.
+- **Stratified paired bootstrap 95% CIs (`scripts/fast_bootstrap_ci_mgnn.py`, `B=1000`, 3-seed averaged scores):**
+  - `cb_mgnn_1500`: PR-AUC **`0.5917 [0.5594, 0.6247]`**, F1 **`0.6540 [0.6257, 0.6822]`**, Recall@1% `67.31%`.
+  - `blend_mgnn_logit`: PR-AUC **`0.5957 [0.5636, 0.6278]`**, F1 **`0.6526 [0.6237, 0.6824]`**, Recall@1% `68.03%`.
+  - Paired PR-AUC delta vs old CatBoost M1: **`+0.1992 [+0.1728, +0.2251]`** (F1 **`+0.2318 [+0.2041, +0.2571]`**); vs XGBoost full: **`+0.3140 [+0.2849, +0.3439]`**.
+- **Tests:** `pytest -v` passed **17/17** (including 5 new Phase 1 FX/motif leakage & truncation tests).
+- **Infographic updated:** `results/ft04_results_and_roadmap.png` and `outputs/ft04_results_and_roadmap.png`.
